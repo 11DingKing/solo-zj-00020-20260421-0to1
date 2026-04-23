@@ -56,9 +56,10 @@ func main() {
 	auth.Post("/login", authHandler.Login)
 	auth.Get("/me", middleware.JWTMiddleware(cfg), authHandler.GetMe)
 
-	protected := api.Group("", middleware.JWTMiddleware(cfg))
+	api.Get("/shares/:code", middleware.OptionalJWTMiddleware(cfg), shareHandler.GetShareInfo)
+	api.Post("/shares/:code/download", middleware.OptionalJWTMiddleware(cfg), shareHandler.DownloadShare)
 
-	files := protected.Group("/files")
+	files := api.Group("/files", middleware.JWTMiddleware(cfg))
 	files.Post("/upload/init", fileHandler.UploadInit)
 	files.Post("/upload/chunk", fileHandler.UploadChunk)
 	files.Post("/upload/complete", fileHandler.UploadComplete)
@@ -69,18 +70,14 @@ func main() {
 	files.Get("/download/:id", fileHandler.DownloadFile)
 	files.Delete("/:id", fileHandler.DeleteFile)
 
-	folders := protected.Group("/folders")
+	folders := api.Group("/folders", middleware.JWTMiddleware(cfg))
 	folders.Post("/", folderHandler.CreateFolder)
 	folders.Delete("/:id", folderHandler.DeleteFolder)
 
-	shares := protected.Group("/shares")
+	shares := api.Group("/shares", middleware.JWTMiddleware(cfg))
 	shares.Post("/", shareHandler.CreateShare)
 	shares.Get("/", shareHandler.GetShares)
 	shares.Delete("/:code", shareHandler.DeleteShare)
-
-	sharePublic := api.Group("/shares", middleware.OptionalJWTMiddleware(cfg))
-	sharePublic.Get("/:code", shareHandler.GetShareInfo)
-	sharePublic.Post("/:code/download", shareHandler.DownloadShare)
 
 	log.Printf("Server starting on port %s", cfg.ServerPort)
 	if err := app.Listen(":" + cfg.ServerPort); err != nil {

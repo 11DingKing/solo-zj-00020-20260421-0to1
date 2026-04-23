@@ -5,15 +5,17 @@ const API_BASE_URL =
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  headers: {
-    "Content-Type": "application/json",
-  },
 });
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  }
+  if (config.data instanceof FormData) {
+    delete config.headers["Content-Type"];
+  } else if (config.data && config.headers["Content-Type"] === undefined) {
+    config.headers["Content-Type"] = "application/json";
   }
   return config;
 });
@@ -54,11 +56,7 @@ export const uploadInit = (
   if (folderId && folderId > 0) {
     formData.append("folderId", folderId.toString());
   }
-  return api
-    .post("/files/upload/init", formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    })
-    .then((res) => res.data);
+  return api.post("/files/upload/init", formData).then((res) => res.data);
 };
 
 export const uploadChunk = (
@@ -70,22 +68,14 @@ export const uploadChunk = (
   formData.append("sessionId", sessionId);
   formData.append("chunkIndex", chunkIndex.toString());
   formData.append("chunk", chunk);
-  return api
-    .post("/files/upload/chunk", formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    })
-    .then((res) => res.data);
+  return api.post("/files/upload/chunk", formData).then((res) => res.data);
 };
 
 export const uploadComplete = (sessionId: string, fileId: number) => {
   const formData = new FormData();
   formData.append("sessionId", sessionId);
   formData.append("fileId", fileId.toString());
-  return api
-    .post("/files/upload/complete", formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    })
-    .then((res) => res.data);
+  return api.post("/files/upload/complete", formData).then((res) => res.data);
 };
 
 export const downloadFile = (fileId: number) => {
